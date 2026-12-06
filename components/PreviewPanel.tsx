@@ -13,10 +13,6 @@ interface PreviewPanelProps {
 }
 
 function ThumbnailImage({ thumbnail }: { thumbnail: PreviewThumbnail }) {
-  if (!thumbnail.sprite) {
-    return <img alt={`Thumbnail ${thumbnail.index}`} src={thumbnail.dataUrl} />
-  }
-
   const {
     imageHeight,
     imageWidth,

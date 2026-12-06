@@ -1,6 +1,5 @@
 import type {
   PlasmoCSConfig,
-  PlasmoGetOverlayAnchor,
   PlasmoGetShadowHostId,
   PlasmoGetStyle
 } from "plasmo"
@@ -42,8 +41,8 @@ export const config: PlasmoCSConfig = {
   all_frames: false
 }
 
-export const getOverlayAnchor: PlasmoGetOverlayAnchor = async () =>
-  document.body
+// No anchor getter, so Plasmo mounts this UI once at startup without anchor
+// polling; all visible UI renders through portals.
 
 export const getShadowHostId: PlasmoGetShadowHostId = () => "rtp-root"
 
@@ -255,10 +254,6 @@ export default function ContentApp() {
   const loadedToken = useRef<string>("")
   const modeRef = useRef<DisplayMode>("popup")
   const togglePreviewRef = useRef<() => void>(() => {})
-
-  useEffect(() => {
-    return () => data?.cleanup?.()
-  }, [data])
 
   const setPreviewVisible = useCallback(
     (visible: boolean, mode: DisplayMode) => {
@@ -483,7 +478,6 @@ export default function ContentApp() {
       openTabs,
       scrollToVideo,
       signal: controller.signal,
-      fetchImages: (urls: string[]) => fetchImages(urls, controller.signal),
       findResource: (videoUrl: string, pattern: string, timeoutMs?: number) =>
         findResource(videoUrl, pattern, timeoutMs, controller.signal),
       runProviderAction: <TResponse = unknown,>(

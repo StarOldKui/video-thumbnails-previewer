@@ -11,7 +11,7 @@
 
 - Product name: Video Thumbnails Previewer.
 - Repository root is the Plasmo MV3 browser extension root.
-- The project boundary is content-script UI, popup settings, local extension state, thumbnail image processing, and background extension capabilities.
+- The project boundary is content-script UI, popup settings, local extension state, thumbnail sprite mapping, and background extension capabilities.
 - Supported page hosts are `recu.me`, `recu.club`, `missav.ws`, and `missav.com`.
 - The extension fetches timeline stripe images from Recurbate resource hosts such as `mediafront.club`.
 - Hosted services, account-based product flows, and support for other websites are outside the current extension boundary.
@@ -32,7 +32,7 @@
 - Local state contract: `runtime/storage.ts`.
 - Content-to-background client wrappers: `runtime/background-client.ts`.
 - Shared preview data types: `runtime/types.ts`.
-- Shared thumbnail processing: `runtime/processing.ts`.
+- Shared sprite-grid preview building: `runtime/processing.ts`.
 - Background message handlers: `background/messages/*.ts`.
 - Preview rendering: `components/PreviewPanel.tsx` and `style.css`.
 - Unit tests: `tests/unit/*.test.ts`.
@@ -67,7 +67,8 @@
 
 ## Content Runtime Flow
 
-- Plasmo injects the single content UI from `content.tsx` into `document.body`.
+- Plasmo mounts the single content UI from `content.tsx` once at startup in a shadow host prepended to `document.documentElement`; `content.tsx` exports no anchor getter, so Plasmo runs no anchor observer or poll.
+- All visible content UI renders through portals into page DOM.
 - The Plasmo shadow host id is `rtp-root` for deterministic runtime inspection.
 - `config.matches` statically limits injection to Recurbate and MissAV hosts.
 - `useCurrentUrl()` tracks URL changes through history events, `popstate`, and a polling fallback.
@@ -96,8 +97,8 @@
 - `loadRecurbatePreview()` waits for `#timeline`.
 - If the timeline is not ready, it clicks `#play_button` once as a best-effort player initializer.
 - The stripe URL is read from `data-background-image` or the timeline background image style.
-- `runtime/background-client.ts` requests image bytes through `background/messages/fetch-images.ts`.
-- `runtime/processing.ts` slices the `1 x 128` stripe grid into preview thumbnails.
+- The content script loads the stripe URL directly in the page and fails the preview if the image does not load.
+- `createSpriteGridPreview()` in `runtime/processing.ts` maps the `1 x 128` stripe to CSS sprite frames over that one URL, each shown at 16:9.
 - Thumbnail timestamps are derived from video duration when available, otherwise from timeline `data-duration` plus optional `data-preroll-duration`.
 - Clicking a thumbnail calls the Recurbate `seek` action first, then falls back to setting `video.currentTime` if the background action fails.
 - Embedded thumbnail clicks scroll back to the video. Popup thumbnail clicks close the overlay after seeking.
@@ -111,7 +112,7 @@
 
 ## Background Capabilities
 
-- `background/messages/fetch-images.ts` fetches image URLs, accepts image or binary-octet image responses, retries failures, and returns image data URLs.
+- `background/messages/fetch-images.ts` fetches image URLs for performer-page ZIP export, accepts image or binary-octet image responses, retries failures, and returns image data URLs.
 - `background/messages/provider-action.ts` dispatches provider background actions after sender URL validation.
 - `background/messages/cancel-request.ts` aborts in-flight background requests by request id.
 - `background/messages/open-tabs.ts` opens same-host batches of tabs sequentially and responds after all requested tabs are created.
@@ -132,7 +133,7 @@
 - Plasmo version: `plasmo@0.90.5`.
 - Main scripts: `pnpm dev`, `pnpm test`, `pnpm build`, `pnpm package`, and `pnpm verify`.
 - Unit test runner: Vitest with Node environment and a Plasmo `~` alias in `vitest.config.mts`.
-- Current unit coverage focuses on provider URL detection, storage defaults, request cancellation, background client messages, provider action isolation, same-host tab/resource guards, find-tab-resource timeout caps, and manifest policy.
+- Current unit coverage focuses on provider URL detection, Recurbate sprite preview loading, storage defaults, request cancellation, background client messages, provider action isolation, same-host tab/resource guards, find-tab-resource timeout caps, and manifest policy.
 - Build output directory: `build/`.
 - Generated Chrome MV3 manifest can be inspected at `build/chrome-mv3-prod/manifest.json` after `pnpm build`.
 - Packaged Chrome MV3 zip: `build/chrome-mv3-prod.zip`.

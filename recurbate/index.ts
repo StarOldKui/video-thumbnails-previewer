@@ -11,7 +11,8 @@ import type {
   VideoProvider
 } from "~runtime/types"
 import {
-  processSpriteGridImages,
+  createSpriteGridPreview,
+  loadImage,
   waitForVideoDuration
 } from "~runtime/processing"
 
@@ -92,19 +93,26 @@ export async function loadRecurbatePreview(
   const stripeUrl = getStripeUrl(timeline)
   if (!stripeUrl) throw new Error("Recurbate stripe image not found")
 
-  const dataUrls = await context.fetchImages([stripeUrl])
-  const duration =
-    (await waitForVideoDuration(document.querySelector("video"))) ||
-    getRecurbateTimelineDuration(timeline)
+  // Probe the stripe so a broken URL becomes the error state.
+  const [, videoDuration] = await Promise.all([
+    loadImage(stripeUrl).catch(() => {
+      throw new Error("Recurbate stripe image failed to load")
+    }),
+    waitForVideoDuration(document.querySelector("video"))
+  ])
+  const duration = videoDuration || getRecurbateTimelineDuration(timeline)
 
-  return processSpriteGridImages(
-    dataUrls,
-    1,
-    128,
-    0,
-    duration,
-    createRecurbateSeekToTime(context)
-  )
+  // Frames keep the 16:9 shape whatever the stripe's pixel size.
+  return createSpriteGridPreview({
+    columns: 128,
+    frameHeight: 90,
+    frameWidth: 160,
+    rows: 1,
+    sampleRate: 0,
+    seekToTime: createRecurbateSeekToTime(context),
+    urls: [stripeUrl],
+    videoDuration: duration
+  })
 }
 
 export const recurbateProvider: VideoProvider = {

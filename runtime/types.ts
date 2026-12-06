@@ -17,7 +17,7 @@ export interface PreviewThumbnail {
   index: number
   timestamp?: number
   raw?: boolean
-  sprite?: {
+  sprite: {
     imageHeight: number
     imageWidth: number
     sourceHeight: number
@@ -33,7 +33,6 @@ export interface PreviewData {
     totalThumbnails: number
     videoDuration?: number
   }
-  cleanup?: () => void
   seekToTime?: (timestamp: number) => void | Promise<void>
 }
 
@@ -43,7 +42,6 @@ export interface PreviewContext {
   signal?: AbortSignal
   afterThumbnailSeek: (videoSelector?: string) => void | Promise<void>
   closePreview: () => Promise<void>
-  fetchImages: (urls: string[]) => Promise<string[]>
   findResource: (
     videoUrl: string,
     pattern: string,

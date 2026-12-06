@@ -39,6 +39,12 @@ describe("content script config", () => {
     expect(source).toContain('"rtp:open-preview"')
   })
 
+  it("mounts the content UI at startup without Plasmo anchor polling", () => {
+    const source = readContent()
+
+    expect(source).not.toMatch(/get(Inline|Overlay)Anchor/)
+  })
+
   it("tracks URL changes through history events and polling", () => {
     const source = readContent()
 
